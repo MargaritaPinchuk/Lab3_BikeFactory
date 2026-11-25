@@ -1,5 +1,6 @@
 package bikefactory.ui;
 
+import bikefactory.io.xml.XmlParserType;
 import bikefactory.model.Bicycle;
 import bikefactory.service.BikeManager;
 import bikefactory.util.Validator;
@@ -65,6 +66,24 @@ public class Menu {
                 case "12":
                     manager.restoreFromZip("backup.zip", "restored");
                     break;
+                case "13":
+                    manager.loadFromXml(XmlParserType.DOM);
+                    break;
+                case "14":
+                    manager.loadFromXml(XmlParserType.SAX);
+                    break;
+                case "15":
+                    manager.loadFromXml(XmlParserType.STAX);
+                    break;
+                case "16":
+                    manager.saveToXml();
+                    break;
+                case "17":
+                    manager.loadFromJson();
+                    break;
+                case "18":
+                    manager.saveToJson();
+                    break;
                 case "0":
                     working = false;
                     System.out.println("До свидания!");
@@ -84,12 +103,18 @@ public class Menu {
         System.out.println("4 - Редактировать велосипед");
         System.out.println("5 - Удалить велосипед");
         System.out.println("6 - Сортировать список");
-        System.out.println("7 - Загрузить данные из файла");
-        System.out.println("8 - Сохранить данные в файл");
+        System.out.println("7 - Загрузить данные из файла (txt)");
+        System.out.println("8 - Сохранить данные в файл (txt)");
         System.out.println("9 - Зашифровать файл данных (AES)");
         System.out.println("10 - Расшифровать файл данных (AES)");
         System.out.println("11 - Создать резервный архив (zip)");
         System.out.println("12 - Восстановить из архива (zip)");
+        System.out.println("13 - Загрузить из XML (DOM)");
+        System.out.println("14 - Загрузить из XML (SAX)");
+        System.out.println("15 - Загрузить из XML (StAX)");
+        System.out.println("16 - Сохранить в XML");
+        System.out.println("17 - Загрузить из JSON");
+        System.out.println("18 - Сохранить в JSON");
         System.out.println("0 - Выход");
         System.out.print("Ваш выбор: ");
     }
