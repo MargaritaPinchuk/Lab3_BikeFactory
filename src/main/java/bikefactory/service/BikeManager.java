@@ -14,7 +14,6 @@ import bikefactory.io.xml.XmlParserType;
 import bikefactory.model.Bicycle;
 import bikefactory.storage.BikeList;
 import bikefactory.storage.BikeMap;
-import bikefactory.storage.DataFileConnection;
 import bikefactory.util.AesCipherUtil;
 import bikefactory.util.ErrorLogger;
 
@@ -38,12 +37,6 @@ public class BikeManager {
     public BikeManager(String fileName, ErrorLogger logger) {
         this.reader = new TxtFileReader(fileName);
         this.writer = new TxtFileWriter(fileName);
-        this.logger = logger;
-    }
-
-    public BikeManager(DataFileConnection connection, ErrorLogger logger) {
-        this.reader = connection.getReader();
-        this.writer = connection.getWriter();
         this.logger = logger;
     }
 
@@ -166,6 +159,7 @@ public class BikeManager {
         return true;
     }
 
+
     public void encryptDataFile() {
         try {
             String encrypted = reader.getFileName() + ".enc";
@@ -187,6 +181,7 @@ public class BikeManager {
         }
     }
 
+
     public void backupToZip(String archiveFileName) {
         try {
             ZipArchiver.zip(archiveFileName, Arrays.asList(reader.getFileName(), "errors.log"));
@@ -204,6 +199,7 @@ public class BikeManager {
             System.out.println("Не удалось распаковать архив: " + e.getMessage());
         }
     }
+
 
     public void loadFromXml(XmlParserType parserType) {
         AbstractXmlReader xmlReader;
@@ -240,6 +236,7 @@ public class BikeManager {
             System.out.println("Не удалось записать XML: " + e.getMessage());
         }
     }
+
 
     public void loadFromJson() {
         JsonFileReader jsonReader = new JsonFileReader(JSON_FILE_NAME);

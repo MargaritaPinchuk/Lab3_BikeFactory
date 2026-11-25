@@ -1,7 +1,6 @@
 package bikefactory;
 
 import bikefactory.service.BikeManager;
-import bikefactory.storage.DataFileConnection;
 import bikefactory.ui.Menu;
 import bikefactory.util.ErrorLogger;
 import bikefactory.util.PasswordUtil;
@@ -19,8 +18,7 @@ public class Main {
         }
 
         ErrorLogger logger = new ErrorLogger("errors.log");
-        DataFileConnection connection = DataFileConnection.getInstance("bikes.txt");
-        BikeManager manager = new BikeManager(connection, logger);
+        BikeManager manager = new BikeManager("bikes.txt", logger);
         Menu menu = new Menu(manager, scanner);
 
         manager.loadFromFile();
