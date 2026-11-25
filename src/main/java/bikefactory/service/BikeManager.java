@@ -14,11 +14,13 @@ import bikefactory.io.xml.XmlParserType;
 import bikefactory.model.Bicycle;
 import bikefactory.storage.BikeList;
 import bikefactory.storage.BikeMap;
+import bikefactory.storage.DataFileConnection;
 import bikefactory.util.AesCipherUtil;
 import bikefactory.util.ErrorLogger;
 
 import java.io.IOException;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -40,7 +42,19 @@ public class BikeManager {
         this.logger = logger;
     }
 
-    public void loadFromFile() {
+    /**
+     * Паттерн Singleton (п.18 лаб.работы 5): вместо того чтобы самому
+     * создавать TxtFileReader/TxtFileWriter, BikeManager получает их через
+     * единственную точку подключения к файлу данных - DataFileConnection.
+     * Используется в Main.java для реального запуска приложения.
+     */
+    public BikeManager(DataFileConnection connection, ErrorLogger logger) {
+        this.reader = connection.getReader();
+        this.writer = connection.getWriter();
+        this.logger = logger;
+    }
+
+    public synchronized void loadFromFile() {
         if (!reader.fileExists()) {
             System.out.println("Файл " + reader.getFileName() + " не найден, начинаем с пустого списка.");
             return;
@@ -62,7 +76,7 @@ public class BikeManager {
         }
     }
 
-    public void saveToFile() {
+    public synchronized void saveToFile() {
         try {
             writer.write(list.getAll());
             System.out.println("Данные записаны в файл " + writer.getFileName());
@@ -71,7 +85,7 @@ public class BikeManager {
         }
     }
 
-    public boolean addBike(Bicycle bike) {
+    public synchronized boolean addBike(Bicycle bike) {
         if (!list.add(bike)) {
             return false;
         }
@@ -80,7 +94,7 @@ public class BikeManager {
         return true;
     }
 
-    public boolean updateBike(Bicycle bike) {
+    public synchronized boolean updateBike(Bicycle bike) {
         if (!list.update(bike)) {
             return false;
         }
@@ -89,7 +103,7 @@ public class BikeManager {
         return true;
     }
 
-    public boolean removeBike(int id) {
+    public synchronized boolean removeBike(int id) {
         if (!list.remove(id)) {
             return false;
         }
@@ -98,11 +112,20 @@ public class BikeManager {
         return true;
     }
 
-    public Bicycle findBike(int id) {
+    public synchronized Bicycle findBike(int id) {
         return list.getById(id);
     }
 
-    public int nextId() {
+    /**
+     * Лаб. работа 6: нужен графическому интерфейсу, чтобы показать все
+     * велосипеды в JTable. Возвращает копию списка, чтобы GUI не мог
+     * случайно поменять внутреннее состояние менеджера напрямую.
+     */
+    public synchronized List<Bicycle> getAllBikes() {
+        return new ArrayList<>(list.getAll());
+    }
+
+    public synchronized int nextId() {
         int max = 0;
         Iterator<Bicycle> it = list.iterator();
         while (it.hasNext()) {
@@ -131,7 +154,7 @@ public class BikeManager {
         }
     }
 
-    public boolean sortList(int field, boolean ascending) {
+    public synchronized boolean sortList(int field, boolean ascending) {
         Comparator<Bicycle> comparator;
         switch (field) {
             case 1:
@@ -159,8 +182,9 @@ public class BikeManager {
         return true;
     }
 
+    // ---- Пункт 14: шифрование данных (AES с ключом) ----
 
-    public void encryptDataFile() {
+    public synchronized void encryptDataFile() {
         try {
             String encrypted = reader.getFileName() + ".enc";
             AesCipherUtil.encryptFile(Paths.get(reader.getFileName()), Paths.get(encrypted));
@@ -170,7 +194,7 @@ public class BikeManager {
         }
     }
 
-    public void decryptDataFile() {
+    public synchronized void decryptDataFile() {
         try {
             String encrypted = reader.getFileName() + ".enc";
             String decrypted = reader.getFileName() + ".decrypted";
@@ -181,8 +205,9 @@ public class BikeManager {
         }
     }
 
+    // ---- Пункт 15: архивация (zip) ----
 
-    public void backupToZip(String archiveFileName) {
+    public synchronized void backupToZip(String archiveFileName) {
         try {
             ZipArchiver.zip(archiveFileName, Arrays.asList(reader.getFileName(), "errors.log"));
             System.out.println("Создан архив " + archiveFileName);
@@ -191,7 +216,7 @@ public class BikeManager {
         }
     }
 
-    public void restoreFromZip(String archiveFileName, String targetDir) {
+    public synchronized void restoreFromZip(String archiveFileName, String targetDir) {
         try {
             ZipArchiver.unzip(archiveFileName, targetDir);
             System.out.println("Данные распакованы в папку " + targetDir);
@@ -200,8 +225,9 @@ public class BikeManager {
         }
     }
 
+    // ---- Пункт 12: чтение/запись XML (DOM/SAX/StAX) ----
 
-    public void loadFromXml(XmlParserType parserType) {
+    public synchronized void loadFromXml(XmlParserType parserType) {
         AbstractXmlReader xmlReader;
         switch (parserType) {
             case DOM:
@@ -228,7 +254,7 @@ public class BikeManager {
         }
     }
 
-    public void saveToXml() {
+    public synchronized void saveToXml() {
         try {
             new XmlFileWriter(XML_FILE_NAME).write(list.getAll());
             System.out.println("Данные записаны в " + XML_FILE_NAME);
@@ -237,8 +263,9 @@ public class BikeManager {
         }
     }
 
+    // ---- Пункт 13: чтение/запись JSON ----
 
-    public void loadFromJson() {
+    public synchronized void loadFromJson() {
         JsonFileReader jsonReader = new JsonFileReader(JSON_FILE_NAME);
         if (!jsonReader.fileExists()) {
             System.out.println("Файл " + JSON_FILE_NAME + " не найден.");
@@ -252,7 +279,7 @@ public class BikeManager {
         }
     }
 
-    public void saveToJson() {
+    public synchronized void saveToJson() {
         try {
             new JsonFileWriter(JSON_FILE_NAME).write(list.getAll());
             System.out.println("Данные записаны в " + JSON_FILE_NAME);
@@ -261,6 +288,11 @@ public class BikeManager {
         }
     }
 
+    /**
+     * Добавляет загруженные из XML/JSON велосипеды в текущие List и Map
+     * (не заменяя их, как это делает loadFromFile() для основного txt-файла),
+     * и сразу сохраняет итог в bikes.txt, чтобы всё оставалось синхронизировано.
+     */
     private void mergeLoaded(List<Bicycle> loaded, String sourceTitle) {
         int added = 0;
         for (Bicycle bike : loaded) {
